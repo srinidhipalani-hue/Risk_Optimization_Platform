@@ -9,7 +9,10 @@ Build a tool that shows, for my own portfolio:
 - How much of my total risk comes from each individual stock
 - How my portfolio compares to a benchmark (S&P 500)
 - What happens to my portfolio if a specific stock moves up or down
-- (Later) sector allocation, drawdown, risk tolerance/optimization, multi-portfolio linking
+- How much of my total risk comes from each sector
+- How much each stock contributed to total portfolio gain/loss
+- Value at Risk — how much the portfolio could lose over 1 day at a given confidence level
+- (Later) drawdown, risk tolerance/optimization, multi-portfolio linking
 
 This is primarily a **learning project** — the priority is understanding the
 finance/math concepts as much as building the tool itself.
@@ -22,11 +25,13 @@ finance/math concepts as much as building the tool itself.
 3. **Compute returns** — Convert prices to daily returns
 4. **Compute risk** — Build covariance matrix → portfolio variance → per-stock risk
    contribution (% of total risk from each stock)
-5. **Compare to benchmark** — Beta and correlation vs. S&P 500
-6. **Shock test** — Simulate "what if stock X moves by Y%" and show impact on
+5. **Value at Risk** — Parametric (variance-covariance) and historical 1-day VaR,
+   plus per-stock component VaR
+6. **Compare to benchmark** — Beta and correlation vs. S&P 500
+7. **Shock test** — Simulate "what if stock X moves by Y%" and show impact on
    portfolio value and risk
-7. **Display** — Streamlit dashboard (`app.py`): holdings table, risk contribution
-   chart, benchmark comparison, shock-test slider
+8. **Display** — Streamlit dashboard (`app.py`): holdings table, risk contribution
+   chart, VaR, benchmark comparison, shock-test slider
 
 ## Folder Structure
 
@@ -35,14 +40,17 @@ portfolio-risk/
 ├── venv/                      # virtual environment (not committed/edited directly)
 ├── data/
 │   ├── holdings.csv           # tickers + shares (manual entry)
-│   └── prices_cache.csv       # cached historical prices
+│   ├── prices_cache.csv       # cached historical prices
+│   └── sectors_cache.csv      # cached per-ticker sector classification
 ├── src/
 │   ├── __init__.py
 │   ├── data_loader.py         # pulls holdings + price history (yfinance)
 │   ├── returns.py             # computes daily returns from prices
-│   ├── risk.py                # covariance matrix, portfolio variance, risk contribution
+│   ├── risk.py                # covariance matrix, portfolio variance, risk contribution, VaR
 │   ├── benchmark.py           # beta vs S&P 500, correlation, tracking error
-│   └── shock.py               # "what if this stock moves X%" simulation
+│   ├── shock.py               # "what if this stock moves X%" simulation
+│   ├── sector.py              # sector classification, sector weight & risk rollups
+│   └── attribution.py         # per-stock P&L vs. cost basis, gain/loss attribution
 ├── notebooks/
 │   └── explore.ipynb          # scratch space — prototype formulas here first,
 │                               #   then move working code into src/
@@ -84,9 +92,20 @@ it doesn't contain analysis logic itself.
 6. **Beta** — `Cov(stock, market) / Var(market)`. Measures sensitivity to the
    benchmark (S&P 500 / SPY).
 
-**Deliberately out of scope for v1:** Sharpe ratio, Value at Risk (VaR), factor
-models (Fama-French), mean-variance optimization. Add these later once the above
-feels intuitive.
+7. **Value at Risk (VaR)** — the estimated loss over a given horizon (1 day here)
+   that won't be exceeded at some confidence level (95%/99%). Two estimates:
+   - **Parametric (variance-covariance)** — assumes normally distributed returns:
+     `VaR = z * portfolio_daily_std * portfolio_value`, using the same portfolio
+     variance machinery as risk contribution, just with a non-annualized covariance
+     matrix.
+   - **Historical** — the empirical quantile of the portfolio's own historical daily
+     returns, no distributional assumption.
+   - **Component VaR** — splits total parametric VaR across holdings using the same
+     proportions as risk contribution (valid because both are Euler decompositions
+     of a function homogeneous of degree 1 in the weights).
+
+**Deliberately out of scope for v1:** Sharpe ratio, factor models (Fama-French),
+mean-variance optimization. Add these later once the above feels intuitive.
 
 ## Tech Stack
 
@@ -124,7 +143,9 @@ python -m src.shock
 - [x] `data_loader.py` — pull holdings + prices
 - [x] `holdings.csv` — populate with real/practice holdings
 - [x] `returns.py` — compute daily returns
-- [x] `risk.py` — covariance matrix, portfolio variance, risk contribution
+- [x] `risk.py` — covariance matrix, portfolio variance, risk contribution, VaR
 - [x] `benchmark.py` — beta, correlation vs S&P 500
 - [x] `shock.py` — price shock simulation
+- [x] `sector.py` — sector classification, sector weight & risk contribution
+- [x] `attribution.py` — per-stock gain/loss attribution
 - [x] `app.py` — Streamlit dashboard wiring it all together
