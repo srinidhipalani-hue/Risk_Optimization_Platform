@@ -17,6 +17,7 @@ from src.risk import (
     portfolio_weights,
     risk_contribution,
 )
+from src.risk_spikes import detect_spikes, rolling_volatility
 from src.sector import get_sectors, sector_risk_contribution, sector_weights
 from src.shock import risk_impact, value_impact
 
@@ -127,6 +128,21 @@ st.line_chart(port_dd)
 st.subheader("Max drawdown by stock")
 st.bar_chart(max_drawdown(portfolio_prices))
 
+# --- Risk spikes ---
+st.header("Risk Spikes")
+rolling_vol = rolling_volatility(port_returns_df)
+spikes = detect_spikes(rolling_vol)
+
+latest_spikes = spikes.iloc[-1]
+flagged = latest_spikes[latest_spikes].index.tolist()
+if flagged:
+    st.warning(f"Volatility spike detected: {', '.join(flagged)}")
+else:
+    st.success("No volatility spikes currently detected.")
+
+st.subheader("Rolling 30-day annualized volatility")
+st.line_chart(rolling_vol)
+
 # --- Sector allocation ---
 st.header("Sector Allocation")
 sec1, sec2 = st.columns(2)
@@ -171,5 +187,6 @@ st.bar_chart(
             "original": risk["original_contribution"],
             "shocked": risk["shocked_contribution"],
         }
-    )
+    ),
+    stack=False,
 )

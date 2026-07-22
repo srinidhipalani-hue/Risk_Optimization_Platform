@@ -13,6 +13,7 @@ Build a tool that shows, for my own portfolio:
 - How much each stock contributed to total portfolio gain/loss
 - Value at Risk — how much the portfolio could lose over 1 day at a given confidence level
 - Drawdown — peak-to-trough decline per stock and for the portfolio as a whole
+- Risk spikes — flag dates where a stock's volatility jumps well above its own recent norm
 - (Later) risk tolerance/optimization, multi-portfolio linking
 
 This is primarily a **learning project** — the priority is understanding the
@@ -52,7 +53,8 @@ portfolio-risk/
 │   ├── shock.py               # "what if this stock moves X%" simulation
 │   ├── sector.py              # sector classification, sector weight & risk rollups
 │   ├── attribution.py         # per-stock P&L vs. cost basis, gain/loss attribution
-│   └── drawdown.py            # peak-to-trough decline, per stock and portfolio-wide
+│   ├── drawdown.py            # peak-to-trough decline, per stock and portfolio-wide
+│   └── risk_spikes.py         # rolling volatility, spikes vs. trailing 90-day average
 ├── notebooks/
 │   └── explore.ipynb          # scratch space — prototype formulas here first,
 │                               #   then move working code into src/
@@ -115,6 +117,11 @@ it doesn't contain analysis logic itself.
    per stock, and for the portfolio as a whole using the weighted combined value
    (static weights, no rebalancing) rather than averaging individual drawdowns.
 
+9. **Risk spikes** — rolling (30-day) annualized volatility per stock, flagged as a
+   spike wherever it exceeds `threshold × trailing 90-day average` of its own rolling
+   volatility (default `threshold = 1.5`). Surfaces stocks whose risk has jumped
+   relative to their own recent history, not an absolute cutoff.
+
 **Deliberately out of scope for v1:** Sharpe ratio, factor models (Fama-French),
 mean-variance optimization. Add these later once the above feels intuitive.
 
@@ -160,4 +167,5 @@ python -m src.shock
 - [x] `sector.py` — sector classification, sector weight & risk contribution
 - [x] `attribution.py` — per-stock gain/loss attribution
 - [x] `drawdown.py` — peak-to-trough decline, per stock and portfolio-wide
+- [x] `risk_spikes.py` — rolling volatility, spike detection vs. trailing average
 - [x] `app.py` — Streamlit dashboard wiring it all together
