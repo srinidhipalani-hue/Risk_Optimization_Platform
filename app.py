@@ -6,6 +6,7 @@ import streamlit as st
 from src.attribution import gain_contribution, position_pnl
 from src.benchmark import beta, correlation, portfolio_returns, tracking_error
 from src.data_loader import BENCHMARK_TICKER, get_prices, load_holdings
+from src.drawdown import max_drawdown, portfolio_drawdown
 from src.returns import log_returns
 from src.risk import (
     component_var,
@@ -34,6 +35,7 @@ def load_sectors(tickers: tuple[str, ...]):
 
 
 holdings, prices = load_data()
+portfolio_prices = prices.drop(columns=[BENCHMARK_TICKER])
 returns = log_returns(prices)
 port_returns_df = returns.drop(columns=[BENCHMARK_TICKER])
 
@@ -113,6 +115,17 @@ v2.caption(f"{h_var / portfolio_value:.1%} of portfolio value")
 
 st.subheader("Component VaR by stock (parametric)")
 st.bar_chart(component_var(weights, daily_cov, portfolio_value, confidence))
+
+# --- Drawdown ---
+st.header("Drawdown")
+port_dd = portfolio_drawdown(holdings, portfolio_prices)
+st.metric("Portfolio max drawdown", f"{port_dd.min():.1%}")
+
+st.subheader("Portfolio drawdown over time")
+st.line_chart(port_dd)
+
+st.subheader("Max drawdown by stock")
+st.bar_chart(max_drawdown(portfolio_prices))
 
 # --- Sector allocation ---
 st.header("Sector Allocation")

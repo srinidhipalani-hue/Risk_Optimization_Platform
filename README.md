@@ -12,7 +12,8 @@ Build a tool that shows, for my own portfolio:
 - How much of my total risk comes from each sector
 - How much each stock contributed to total portfolio gain/loss
 - Value at Risk — how much the portfolio could lose over 1 day at a given confidence level
-- (Later) drawdown, risk tolerance/optimization, multi-portfolio linking
+- Drawdown — peak-to-trough decline per stock and for the portfolio as a whole
+- (Later) risk tolerance/optimization, multi-portfolio linking
 
 This is primarily a **learning project** — the priority is understanding the
 finance/math concepts as much as building the tool itself.
@@ -50,7 +51,8 @@ portfolio-risk/
 │   ├── benchmark.py           # beta vs S&P 500, correlation, tracking error
 │   ├── shock.py               # "what if this stock moves X%" simulation
 │   ├── sector.py              # sector classification, sector weight & risk rollups
-│   └── attribution.py         # per-stock P&L vs. cost basis, gain/loss attribution
+│   ├── attribution.py         # per-stock P&L vs. cost basis, gain/loss attribution
+│   └── drawdown.py            # peak-to-trough decline, per stock and portfolio-wide
 ├── notebooks/
 │   └── explore.ipynb          # scratch space — prototype formulas here first,
 │                               #   then move working code into src/
@@ -104,6 +106,15 @@ it doesn't contain analysis logic itself.
      proportions as risk contribution (valid because both are Euler decompositions
      of a function homogeneous of degree 1 in the weights).
 
+8. **Drawdown** — peak-to-trough decline in cumulative value:
+   ```
+   Drawdown_t = (Cumulative_t - RunningMax_t) / RunningMax_t
+   ```
+   where `Cumulative_t = Price_t / Price_0` and `RunningMax_t` is its running max
+   up to `t`. Max drawdown is the minimum (most negative) of this series. Computed
+   per stock, and for the portfolio as a whole using the weighted combined value
+   (static weights, no rebalancing) rather than averaging individual drawdowns.
+
 **Deliberately out of scope for v1:** Sharpe ratio, factor models (Fama-French),
 mean-variance optimization. Add these later once the above feels intuitive.
 
@@ -148,4 +159,5 @@ python -m src.shock
 - [x] `shock.py` — price shock simulation
 - [x] `sector.py` — sector classification, sector weight & risk contribution
 - [x] `attribution.py` — per-stock gain/loss attribution
+- [x] `drawdown.py` — peak-to-trough decline, per stock and portfolio-wide
 - [x] `app.py` — Streamlit dashboard wiring it all together
